@@ -13,30 +13,73 @@ Cesium.Ion.defaultAccessToken = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJqdGkiOi
 
 // =========== VIEWER ===========
 const viewer = new Cesium.Viewer('cesiumContainer', {
-    animation: true,
-    baseLayerPicker: false,
-    fullscreenButton: false,
-    geocoder: false,
-    homeButton: true,
-    infoBox: true,
-    imageryProvider: new Cesium.IonImageryProvider({ assetId: 3 }), // dark imagery like your original
-    sceneModePicker: false,
-    selectionIndicator: true,
-    timeline: true,
-    navigationHelpButton: false,
-    scene3DOnly: false,
     terrainProvider: Cesium.createWorldTerrain(),
+    baseLayerPicker: false,
+    geocoder: false,
+    timeline: true,
+    animation: false,
+    fullscreenButton: false,
+    homeButton: false,
+    navigationHelpButton: false,
+    sceneModePicker: false,
+    infoBox: true,
+    selectionIndicator: true,
+    imageryProvider: new Cesium.IonImageryProvider({ assetId: 3 }), // dark imagery like your original
+    scene3DOnly: false,
+    
     skyBox: false,
     atmosphere: false,
     shouldAnimate: true
 });
-
+viewer.scene.skyAtmosphere.show = true;
 viewer.scene.globe.enableLighting = true;
 viewer.scene.globe.depthTestAgainstTerrain = false;
-viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#0a0a1a');
+viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#000000ff');
 viewer.scene.globe.showGroundAtmosphere = true;
 viewer.clock.shouldAnimate = true;
 viewer.clock.multiplier = 1;
+viewer.scene.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
+
+ // Enable beautiful shadows
+    viewer.shadows = true;
+    viewer.scene.globe.enableLighting = true;
+
+    // Enable water specular reflections
+    viewer.scene.globe.enableLighting = true;
+    viewer.scene.globe.showWaterEffect = true;
+
+    // HDR + Bloom
+    viewer.scene.highDynamicRange = true;
+    viewer.scene.bloomEnabled = true;
+
+    // Enable MSAA for smooth edges (Cesium 1.90+)
+    viewer.scene.msaaSamples = 4;
+
+    // Eye candy tone mapping
+    viewer.scene.gamma = 1.8;
+    viewer.scene.minimumBrightness = 0.4;
+
+    viewer.scene.globe.enableLighting = true;
+    viewer.scene.globe.nightFadeIn = 0.2;
+    viewer.scene.globe.nightFadeOut = 0.6;
+
+    viewer.scene.skyBox = new Cesium.SkyBox({
+        sources: {
+            positiveX: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_px.jpg',
+            negativeX: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_mx.jpg',
+            positiveY: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_py.jpg',
+            negativeY: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_my.jpg',
+            positiveZ: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_pz.jpg',
+            negativeZ: 'https://cesium.com/downloads/cesiumjs/releases/1.95/Build/Cesium/Assets/Textures/SkyBox/tycho2t3_80_mz.jpg'
+        }
+    });
+
+    viewer.scene.sun = new Cesium.Sun();
+viewer.scene.sun.show = true;
+viewer.scene.light = new Cesium.SunLight();
+
+viewer.scene.moon = new Cesium.Moon();
+viewer.scene.moon.show = true;
 
 viewer.camera.setView({
     destination: Cesium.Cartesian3.fromDegrees(78, 20, 20000000),
@@ -53,6 +96,48 @@ const notification = document.getElementById('notification');
 const connectionStatus = document.getElementById('connection-status');
 const networkStatusText = document.getElementById('network-status-text');
 const activeSatellitesCount = document.getElementById('active-satellites');
+
+// ========== CONSOLE BUTTON LOGIC ==========
+
+const consolePanel = document.querySelector(".console-panel");
+const btnClose = document.querySelector(".control-btn.close");
+const btnMin = document.querySelector(".control-btn.minimize");
+const btnMax = document.querySelector(".control-btn.maximize");
+
+// RED button → collapse completely
+btnClose.addEventListener("click", () => {
+    consolePanel.classList.remove("minimized");
+    consolePanel.classList.add("collapsed");
+});
+
+// YELLOW button → minimize to header only
+btnMin.addEventListener("click", () => {
+    consolePanel.classList.remove("collapsed");
+    consolePanel.classList.toggle("minimized");
+});
+
+// GREEN button → restore full console
+btnMax.addEventListener("click", () => {
+    consolePanel.classList.remove("collapsed");
+    consolePanel.classList.remove("minimized");
+});
+
+const activeSatCard = document.getElementById("active-sat-card");
+const activeSatToggle = document.getElementById("active-sat-toggle");
+const activeSatTab = document.getElementById("active-sat-tab");
+const activeSatCollapsedButton = document.querySelector(".collapsed-button");
+
+// Collapse (red button)
+activeSatToggle.addEventListener("click", () => {
+    activeSatCard.classList.add("collapsed");
+});
+
+// Expand (green button)
+activeSatCollapsedButton.addEventListener("click", () => {
+    activeSatCard.classList.remove("collapsed");
+});
+
+
 
 // =========== STATE ===========
 let satellites = []; // raw data from backend
@@ -127,7 +212,7 @@ async function loadSatellitesFromDB() {
                     const oldRec = satRecMap.get(satId);
 
                     // if new or changed, update map
-                    if (!oldRec || oldRec._metadata.tle1 !== sat.tleLine1 || oldRec._metadata.tle2 !== sat.tleLine2) {
+                    if (!oldRec || oldRec.tle1 !== sat.tleLine1 || oldRec.tle2 !== sat.tleLine2) {
                         // store satrec object and the raw tle strings for change detection
                         newSatrec._metadata = { tle1: sat.tleLine1, tle2: sat.tleLine2 };
                         satRecMap.set(satId, newSatrec);
@@ -162,7 +247,7 @@ async function loadSatellitesFromDB() {
                 orbitEntities.delete(id);
 
                 satRecMap.delete(id);
-                addConsoleOutput(`🗑 Removed satellite ${id}`);
+                addConsoleOutput(`🗑️ Removed satellite ${id}`);
             }
         });
 
@@ -288,7 +373,7 @@ function createSatelliteEntityWithOrbit(satellite, index = 0) {
     });
 
     satEntities.set(satId, entity);
-    addConsoleOutput(`🛰 Created entity ${satId}`);
+    addConsoleOutput(`🛰️ Created entity ${satId}`);
 
     // Create orbit polyline once if satrec exists
     if (satrec) {
@@ -315,7 +400,7 @@ function createSatelliteEntityWithOrbit(satellite, index = 0) {
             orbitEntities.set(satId, poly);
             addConsoleOutput(`— Orbit created for ${satId} (${orbitPositions.length} pts)`);
         } else {
-            addConsoleOutput(`⚠ Not enough orbit samples for ${satId}`);
+            addConsoleOutput(`⚠️ Not enough orbit samples for ${satId}`);
         }
     }
 
@@ -474,7 +559,7 @@ function selectSatellite(satId) {
             showNotification(`Tracking ${satId.toUpperCase()}`);
         });
     } else {
-        addConsoleOutput(`⚠ Satellite ${satId} not loaded yet`);
+        addConsoleOutput(`⚠️ Satellite ${satId} not loaded yet`);
     }
 }
 
@@ -531,28 +616,7 @@ async function executeCommand(dslCommand) {
     consoleOutput && (consoleOutput.scrollTop = consoleOutput.scrollHeight);
 }
 
-// =========== COMMAND HISTORY ===========
-async function loadCommandHistory() {
-    try {
-        const response = await fetch(`${API_BASE}/command-history`);
-        const history = await response.json();
-        if (!history || history.length === 0) {
-            if (commandHistory) commandHistory.innerHTML = '<div style="color: #aaa; padding: 10px; text-align: center;">No commands yet</div>';
-            return;
-        }
-        if (!commandHistory) return;
-        commandHistory.innerHTML = '';
-        history.slice(0, 10).forEach(cmd => {
-            const item = document.createElement('div');
-            item.className = 'history-item';
-            const time = new Date(cmd.executedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
-            item.innerHTML = `<span class="history-time">${time}</span><span class="history-command">${cmd.command}</span>`;
-            commandHistory.appendChild(item);
-        });
-    } catch (err) {
-        console.error('Error loading history:', err);
-    }
-}
+
 
 // =========== BACKEND HEALTH ===========
 async function checkBackendHealth() {
@@ -585,7 +649,7 @@ async function showSatelliteEducationCard(noradId) {
         const info = await response.json();
         const existing = document.getElementById('education-card-overlay');
         if (existing) existing.remove();
-        satImageMap.set(info.name, info.icon || 'images/default_sat.png');
+        satImageMap.set(info.name, info.icon || defaultIconUrl);
 
         const overlay = document.createElement('div');
         overlay.id = 'education-card-overlay';
@@ -594,7 +658,9 @@ async function showSatelliteEducationCard(noradId) {
                 <div style="background: linear-gradient(135deg, rgba(0,20,40,0.98), rgba(0,40,80,0.98)); border:2px solid #00ffff; border-radius:15px; padding:20px; max-width:600px; max-height:90vh; overflow-y:auto; font-family: monospace; position: relative;" onclick="event.stopPropagation()">
                     <button onclick="document.getElementById('education-card-overlay').remove()" style="position:absolute; top:10px; right:10px; background: rgba(255,0,0,0.2); border:1px solid #ff0000; color:#ff0000; width:30px; height:30px; border-radius:50%; cursor:pointer;">×</button>
                     <div style="text-align:center; margin-bottom:10px;">
-                        <img src="${info.icon || 'images/default_sat.png'}" style="width:80px; height:80px; border-radius:50%; border:2px solid #00ffff;" />
+                        <img src="${satImageMap.get(satellite.name) || 'images/default_sat.png'}"
+     style="width:80px; height:80px; border-radius:50%; border:2px solid #00ffff;" />
+
                         <h2 style="color:#00ffff; margin:6px 0;">${info.name || ''}</h2>
                         <div style="color:#aaa; font-size:14px;">${info.type || ''} • ${info.country || ''}</div>
                     </div>
@@ -616,7 +682,7 @@ async function showSatelliteEducationCard(noradId) {
                         <h3 style="color:#00ffff; margin:0 0 6px 0;">💡 Fun Facts</h3>
                         ${(info.funFacts || []).map(f => `<p style="color:#fff; margin:6px 0;">• ${f}</p>`).join('')}
                     </div>
-                    <button onclick="document.getElementById('education-card-overlay').remove()" style="width:100%; padding:10px; border-radius:20px; border:none; background: linear-gradient(90deg,#00ffff,#0080ff); color:#000; font-weight:bold; cursor:pointer;">Got it! Start Mission 🚀</button>
+                    <button onclick="document.getElementById('education-card-overlay').remove()" style="width:100%; padding:10px; border-radius:20px; border:none; background: linear-gradient(90deg,#00ffff,#0080ff); color:#000; font-weight:bold;">Got it! Start Mission 🚀</button>
                 </div>
             </div>
         `;
@@ -632,21 +698,38 @@ async function showSatelliteEducationCard(noradId) {
     }
 }
 
-// =========== CONSOLE PANEL TOGGLE ===========
-const consolePanel = document.getElementById("console-panel");
-const consoleToggle = document.getElementById("console-toggle");
-
-if (consoleToggle && consolePanel) {
-    consoleToggle.addEventListener("click", () => {
-        consolePanel.classList.toggle("collapsed");
-    });
-}
-
-// =========== STOP TRACKING FUNCTION ===========
 function stopTracking() {
     viewer.trackedEntity = undefined;
-    isTracking = false;
+    viewer.scene.camera.lookAtTransform(Cesium.Matrix4.IDENTITY);
 }
+// ========== Satellite Panel Toggle ==========
+//  const satPanel = document.querySelector(".info-card"); // first info-card = active satellites
+//  const satToggle = document.getElementById("toggle-satellite-panel");
+
+//  if (satPanel && satToggle) {
+//      satToggle.addEventListener("click", (e) => {
+//         e.stopPropagation;
+//          satPanel.classList.toggle("collapsed");
+//          satToggle.textContent = satPanel.classList.contains("collapsed") ? "+" : "−";
+//      });
+// }
+const satPanel = document.getElementById("active-sat-card");
+const btnCollapse = document.getElementById("active-sat-toggle");
+const btnExpand = document.querySelector(".collapsed-button");
+
+// COLLAPSE (RED BUTTON)
+btnCollapse.addEventListener("click", (e) => {
+    e.stopPropagation();
+    satPanel.classList.add("collapsed");
+});
+
+// EXPAND (GREEN BUTTON)
+btnExpand.addEventListener("click", (e) => {
+    e.stopPropagation();
+    satPanel.classList.remove("collapsed");
+});
+
+
 
 // =========== KEYBOARD SHORTCUTS ===========
 document.addEventListener('keydown', (e) => {
@@ -699,7 +782,7 @@ updateSystemTime();
 
     const connected = await checkBackendHealth();
     if (!connected) {
-        addConsoleOutput('⚠ Backend offline (continuing in offline mode)');
+        addConsoleOutput('⚠️ Backend offline (continuing in offline mode)');
     }
 
     // Load ground stations & satellites
@@ -724,3 +807,4 @@ updateSystemTime();
     addConsoleOutput('✅ System ready. Use DSL commands or click a satellite to track.');
     addConsoleOutput('💡 Example: deploy iss with id 25544;');
 })();
+
