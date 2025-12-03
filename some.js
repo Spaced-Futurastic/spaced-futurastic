@@ -24,7 +24,7 @@ const viewer = new Cesium.Viewer('cesiumContainer', {
     selectionIndicator: true,
     timeline: true,
     navigationHelpButton: false,
-    scene3DOnly: true,
+    scene3DOnly: false,
     terrainProvider: Cesium.createWorldTerrain(),
     skyBox: false,
     atmosphere: false,
@@ -94,7 +94,14 @@ function showNotification(msg) {
 }
 
 function formatTime(date) {
-    return date.toUTCString().split(' ')[4] + ' UTC';
+    // Asia/Kolkata time in 24-hour format
+    return date.toLocaleTimeString('en-IN', {
+        timeZone: 'Asia/Kolkata',
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+    }) + ' IST';
 }
 
 // ===================== SATELLITE CREATION & UPDATES =====================
@@ -120,7 +127,7 @@ async function loadSatellitesFromDB() {
                     const oldRec = satRecMap.get(satId);
 
                     // if new or changed, update map
-                    if (!oldRec || oldRec._metadata?.tle1 !== sat.tleLine1 || oldRec._metadata?.tle2 !== sat.tleLine2) {
+                    if (!oldRec || oldRec._metadata.tle1 !== sat.tleLine1 || oldRec._metadata.tle2 !== sat.tleLine2) {
                         // store satrec object and the raw tle strings for change detection
                         newSatrec._metadata = { tle1: sat.tleLine1, tle2: sat.tleLine2 };
                         satRecMap.set(satId, newSatrec);
@@ -241,15 +248,15 @@ function createSatelliteEntityWithOrbit(satellite, index = 0) {
 
     // Satellite billboard + label
     let imageUrl = satImageMap.get(satId)
-        || satellite.image      // if backend ever adds one
-        || 'images/default_sat.png'; // fallback icon
-    
+    || satellite.image      // if backend ever adds one
+    || 'images/default_sat.png'; // fallback icon
     const entity = viewer.entities.add({
         id: satId,
         name: satellite.name || satId,
         position: positionProperty,
         billboard: {
             image: imageUrl,
+            // image: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCI+PHBhdGggZmlsbD0iIzAwZmZmZiIgZD0iTTI0IDhsLTggOGg2djEyaC00djRoNHYxMmgtNmw4IDggOC04aC02VjI4aDR2LTRoLTRWMTJoNmwtOC04eiIvPjwvc3ZnPg==',
             width: 28,
             height: 28,
             color: Cesium.Color.WHITE,
@@ -293,7 +300,7 @@ function createSatelliteEntityWithOrbit(satellite, index = 0) {
             const color = COLOR_PALETTE[index % COLOR_PALETTE.length];
 
             const poly = viewer.entities.add({
-                id: `${satId}_orbit`,
+                id: satId + '_orbit',
                 polyline: {
                     positions: orbitPositions,
                     width: 1.6,
@@ -578,11 +585,7 @@ async function showSatelliteEducationCard(noradId) {
         const info = await response.json();
         const existing = document.getElementById('education-card-overlay');
         if (existing) existing.remove();
-        
-        // Store image URL for the satellite
-        if (info.name && info.icon) {
-            satImageMap.set(info.name, info.icon);
-        }
+        satImageMap.set(info.name, info.icon || 'images/default_sat.png');
 
         const overlay = document.createElement('div');
         overlay.id = 'education-card-overlay';
@@ -613,7 +616,7 @@ async function showSatelliteEducationCard(noradId) {
                         <h3 style="color:#00ffff; margin:0 0 6px 0;">💡 Fun Facts</h3>
                         ${(info.funFacts || []).map(f => `<p style="color:#fff; margin:6px 0;">• ${f}</p>`).join('')}
                     </div>
-                    <button onclick="document.getElementById('education-card-overlay').remove()" style="width:100%; padding:10px; border-radius:20px; border:none; background: linear-gradient(90deg,#00ffff,#0080ff); color:#000; font-weight:bold;">Got it! Start Mission 🚀</button>
+                    <button onclick="document.getElementById('education-card-overlay').remove()" style="width:100%; padding:10px; border-radius:20px; border:none; background: linear-gradient(90deg,#00ffff,#0080ff); color:#000; font-weight:bold; cursor:pointer;">Got it! Start Mission 🚀</button>
                 </div>
             </div>
         `;
@@ -629,7 +632,17 @@ async function showSatelliteEducationCard(noradId) {
     }
 }
 
-// Helper function to stop tracking
+// =========== CONSOLE PANEL TOGGLE ===========
+const consolePanel = document.getElementById("console-panel");
+const consoleToggle = document.getElementById("console-toggle");
+
+if (consoleToggle && consolePanel) {
+    consoleToggle.addEventListener("click", () => {
+        consolePanel.classList.toggle("collapsed");
+    });
+}
+
+// =========== STOP TRACKING FUNCTION ===========
 function stopTracking() {
     viewer.trackedEntity = undefined;
     isTracking = false;
@@ -661,7 +674,7 @@ document.addEventListener('keydown', (e) => {
             break;
         case 'h':
         case 'H':
-            viewer.camera.flyTo({
+           viewer.camera.flyTo({
                 destination: Cesium.Cartesian3.fromDegrees(78.9629, 20.5937, 20000000),
                 duration: 2
             });

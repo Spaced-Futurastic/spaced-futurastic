@@ -1,4 +1,4 @@
-        * {
+* {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
@@ -615,7 +615,7 @@ body { background:#000; color:#fff; overflow:hidden; }
 .status-value { font-size:16px; color:#00ffff; font-weight:700; }
 
 /* Console panel */
-.console-panel { left:20px; bottom:20px; width:520px; height:320px; background:rgba(6,12,20,0.9); border:1px solid rgba(0,255,255,0.12); border-radius:10px; box-shadow:0 8px 40px rgba(0,200,255,0.06); backdrop-filter:blur(8px); display:flex; flex-direction:column; overflow:hidden; transition:height 0.28s ease; }
+.console-panel { left:20px; bottom:10px; width:520px; height:320px; background:rgba(6,12,20,0.9); border:1px solid rgba(0,255,255,0.12); border-radius:10px; box-shadow:0 8px 40px rgba(0,200,255,0.06); backdrop-filter:blur(8px); display:flex; flex-direction:column; overflow:hidden; transition:height 0.28s ease; }
 .panel-header { padding:12px 14px; background:rgba(0,10,20,0.85); border-bottom:1px solid rgba(0,255,255,0.06); display:flex; justify-content:space-between; align-items:center; }
 .panel-title { font-size:15px; color:#00ffff; font-weight:700; }
 .panel-toggle-btn { background:rgba(0,255,255,0.06); border:1px solid rgba(0,255,255,0.08); width:28px; height:28px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; }
@@ -663,4 +663,21 @@ body { background:#000; color:#fff; overflow:hidden; }
 @media (max-width:900px) {
   .console-panel { width: 420px; }
   .info-panel { width: 300px; }
+}
+
+/* Collapsible console panel */
+#console-panel {
+    transition: transform 0.35s ease-in-out;
+}
+
+/* Slide it down (hide) */
+#console-panel.collapsed {
+    transform: translateY(95%);
+    opacity: 0.5;
+}
+
+/* Optional: shrink when collapsed */
+#console-panel.collapsed .console-content,
+#console-panel.collapsed .command-input {
+    display: none;
 }
